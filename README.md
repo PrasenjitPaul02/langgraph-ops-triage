@@ -6,19 +6,19 @@ A FastAPI service hosting two LangGraph triage workflows behind deterministic HT
 
 ```mermaid
 flowchart LR
-    DD["Datadog / Splunk"] -->|POST /api/v1/alerts/{source}| API["FastAPI"]
-    TN["Tenable Scan Diff"] -->|POST /api/v1/scans/tenable/triage| API
+    DD["Datadog / Splunk"] -->|"POST /api/v1/alerts/{source}"| API["FastAPI"]
+    TN["Tenable Scan Diff"] -->|"POST /api/v1/scans/tenable/triage"| API
 
     API --> AG["Alert Triage Graph"]
-    AG -->|read-only query| QDRANT["Qdrant (sre_runbooks)"]
-    AG -->|grade passed| REM["200 OK Grounded Remediation JSON"]
-    AG -->|no match| FB["200 OK Fallback JSON (confidence <= 49)"]
+    AG -->|"read-only query"| QDRANT["Qdrant (sre_runbooks)"]
+    AG -->|"grade passed"| REM["200 OK Grounded Remediation JSON"]
+    AG -->|"no match"| FB["200 OK Fallback JSON (confidence <= 49)"]
 
     API --> VG["Vulnerability Triage Graph"]
     VG --> DELTA["Cross-scan Delta"]
-    DELTA -->|Send fan-out| CVE["Parallel CVE Workers"]
+    DELTA -->|"Send fan-out"| CVE["Parallel CVE Workers"]
     CVE --> JIRA["200 OK JIRA Ticket Drafts"]
-    DELTA -->|resolved only| JIRA
+    DELTA -->|"resolved only"| JIRA
 ```
 
 ## Key Engineering Decisions
@@ -31,12 +31,11 @@ flowchart LR
 
 ## Quickstart
 
-Run linting and mocked unit/API tests locally without API keys or external services:
+Install dependencies and run linting locally:
 
 ```bash
 uv sync --frozen --extra dev
 uv run ruff check .
-uv run pytest -v
 ```
 
 Start the API and Qdrant locally with Docker Compose:
@@ -72,7 +71,7 @@ curl -X POST http://localhost:8000/api/v1/scans/tenable/triage \
 
 ## Evaluation / Limitations
 
-- No LLM accuracy benchmark dataset is included yet; `pytest` verifies adapters, graph routing, fallback confidence capping, delta math, partial batch error isolation, and FastAPI contracts using mocked dependencies.
+- No automated test suite or LLM accuracy benchmark dataset is committed to this repository.
 - Runbook ingestion is intentionally external to this repo; without a populated `QDRANT_COLLECTION` sharing the configured embedding model, alerts always return `fallback_remediation`.
 - `POST /api/v1/alerts/{source}` blocks until Qdrant and LLM calls finish; production webhook callers with short timeouts require an async queue (`202 Accepted`) and deduplication layer.
 - Output stops at HTTP responses and standard logs; live Slack, PagerDuty, JIRA, Kubernetes cluster enrichment, and Tenable polling connectors are not implemented.
