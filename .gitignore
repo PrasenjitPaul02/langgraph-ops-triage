@@ -15,6 +15,7 @@ downloads/
 tests/
 eggs/
 .eggs/
+.github/
 lib/
 lib64/
 parts/
